@@ -16,6 +16,12 @@ Stage Tour draws a ~70-unit highway but hides everything above roughly 58% of th
 | **2.0** | See twice as far ahead |
 | **2.5** | Maximum (the end of the game's highway model) |
 
+| Before (vanilla, 1.0) | After (2.5) |
+|---|---|
+| ![Vanilla highway](docs/highway-before.jpg) | ![Highway Plus at 2.5x](docs/highway-after.jpg) |
+
+*Same song, a fraction of a second apart.*
+
 ### Features
 
 - **Highway Length** slider in the player profile settings panel, directly under **Track Speed**

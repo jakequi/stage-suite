@@ -61,6 +61,8 @@ namespace HighwayPlus
         private static bool _tsPercent, _tsAllowZero;
         private static string _tsZeroKey;
 
+        private static bool _forceDefaults;
+
         private static void EnsureTemplate(SliderField orig)
         {
             if (_template != null) return;
@@ -73,7 +75,36 @@ namespace HighwayPlus
             _tsMin = (float)orig.MinValue; _tsMax = (float)orig.MaxValue; _tsStep = (float)orig.StepSize;
             _tsDecimals = orig.DecimalPlaces; _tsPercent = orig._usePercentFormat;
             _tsZeroKey = orig.ZeroLocalizationKey; _tsAllowZero = orig._allowZeroBelowMin;
+            // A prefab's serialized values may not be what the game sets at runtime; fall back to the game's known ones.
+            if (_forceDefaults || _tsMax <= _tsMin || _tsStep <= 0f)
+            {
+                _tsMin = 5f; _tsMax = 25f; _tsStep = 0.5f; _tsDecimals = 1; _tsPercent = false;
+                _tsZeroKey = "PlayerPanels.Menu.ProfileSettings.TrackSpeedAuto"; _tsAllowZero = true;
+            }
             Plugin.Logger.LogInfo($"[UI] track speed slider: min={_tsMin} max={_tsMax} step={_tsStep} decimals={_tsDecimals} percent={_tsPercent} zeroKey='{_tsZeroKey}' allowZero={_tsAllowZero}");
+        }
+
+        /// <summary>The profile panel prefab is loaded even if the panel was never opened; copy its slider.</summary>
+        private static void TemplateFromPrefab()
+        {
+            foreach (var p in Resources.FindObjectsOfTypeAll<ProfileSettingsPanelMenu>())
+            {
+                var slider = p != null ? p._trackSpeedSlider : null;
+                if (slider == null) continue;
+                EnsureTemplate(slider);
+                Plugin.Logger.LogInfo($"[UI] slider template taken from '{p.name}' (profile panel not opened yet)");
+                return;
+            }
+            // The profile panel may not be loaded at all: any of the game's sliders has the same look, so copy one
+            // and use Track Speed's known range (EnsureTemplate falls back to it when the values don't fit).
+            foreach (var f in Resources.FindObjectsOfTypeAll<SliderField>())
+            {
+                if (f == null || f.gameObject.name.StartsWith("HighwayPlus")) continue;
+                _forceDefaults = true;
+                EnsureTemplate(f);
+                Plugin.Logger.LogInfo($"[UI] slider template copied from '{f.gameObject.name}' (no profile panel loaded)");
+                return;
+            }
         }
 
         private static void AddLengthSlider(ProfileSettingsPanelMenu panel)
@@ -95,28 +126,7 @@ namespace HighwayPlus
             var field = go.GetComponent<SliderField>();
             if (field == null) { Object.Destroy(go); return false; }
 
-            // Relabel: strip localisation so the game doesn't write "Track Speed" back over our label.
-            bool labelled = false;
-            foreach (var lt in go.GetComponentsInChildren<LocalizeText>(true))
-            {
-                var tmp = lt.GetComponent<TMPro.TMP_Text>();
-                Object.Destroy(lt);
-                if (tmp != null && (field._valueText == null || tmp.Pointer != field._valueText.Pointer))
-                {
-                    tmp.text = "Highway Length";
-                    labelled = true;
-                }
-            }
-            if (!labelled)
-            {
-                foreach (var tmp in go.GetComponentsInChildren<TMPro.TMP_Text>(true))
-                {
-                    if (field._valueText != null && tmp.Pointer == field._valueText.Pointer) continue;
-                    tmp.text = "Highway Length";
-                    labelled = true;
-                    break;
-                }
-            }
+            bool labelled = Relabel(go, field, "Highway Length");
 
             field._onValueChanged?.RemoveAllListeners();
             var onChange = DelegateSupport.ConvertDelegate<UnityAction<float>>(new Action<float>(SetLength));
@@ -133,6 +143,33 @@ namespace HighwayPlus
             return labelled;
         }
 
+        /// <summary>Strip localisation (so the game doesn't write its own label back) and set our label.</summary>
+        private static bool Relabel(GameObject go, SliderField field, string text)
+        {
+            bool labelled = false;
+            foreach (var lt in go.GetComponentsInChildren<LocalizeText>(true))
+            {
+                var tmp = lt.GetComponent<TMPro.TMP_Text>();
+                Object.Destroy(lt);
+                if (!labelled && tmp != null && (field._valueText == null || tmp.Pointer != field._valueText.Pointer))
+                {
+                    tmp.text = text;
+                    labelled = true;
+                }
+            }
+            if (!labelled)
+            {
+                foreach (var tmp in go.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                {
+                    if (field._valueText != null && tmp.Pointer == field._valueText.Pointer) continue;
+                    tmp.text = text;
+                    labelled = true;
+                    break;
+                }
+            }
+            return labelled;
+        }
+
         // ---------- In-song pause menu ----------
 
         [HarmonyPatch(typeof(RebirthClient.Gameplay.Menu.PausePanelMenu), nameof(RebirthClient.Gameplay.Menu.PausePanelMenu.OnInitialize))]
@@ -145,7 +182,8 @@ namespace HighwayPlus
 
         private static void AddPauseSliders(PanelMenu panel)
         {
-            if (_template == null) { Plugin.Logger.LogWarning("[UI] no slider template yet (profile panel never built); pause sliders skipped"); return; }
+            if (_template == null) TemplateFromPrefab();
+            if (_template == null) { Plugin.Logger.LogWarning("[UI] no Track Speed slider found to copy; pause sliders skipped"); return; }
 
             // Put our sliders after the pause menu's last button, in the same container.
             var navs = panel.GetComponentsInChildren<Navigatable>(true);
@@ -167,6 +205,7 @@ namespace HighwayPlus
                 ts.transform.SetSiblingIndex(last.transform.GetSiblingIndex() + 1);
                 FitWidth(ts, width);
                 var f = ts.GetComponent<SliderField>();
+                Relabel(ts, f, "Highway Speed"); // the template may be another slider (e.g. Song Speed)
                 f._onValueChanged?.RemoveAllListeners();
                 var p = profile;
                 var set = DelegateSupport.ConvertDelegate<UnityAction<float>>(new Action<float>(v => p.TrackSpeed = v));

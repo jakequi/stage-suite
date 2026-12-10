@@ -18,7 +18,7 @@ namespace HighwayPlus
     /// i.e. only ~21 units past the strikeline. We move that mask's edge further up. Nothing about the camera,
     /// meshes, note timing, hit windows or scoring is changed.
     /// </summary>
-    [BepInPlugin(Guid, "Highway Plus", "0.1.0")]
+    [BepInPlugin(Guid, "Highway Plus", "0.1.3")]
     public class Plugin : BasePlugin
     {
         public const string Guid = "local.stagetour.highwayplus";
@@ -65,7 +65,7 @@ namespace HighwayPlus
             Log.LogInfo($"Highway Plus {MyPluginInfo} loaded (length x{LengthMultiplier.Value}).");
         }
 
-        private const string MyPluginInfo = "0.1.0";
+        private const string MyPluginInfo = "0.1.3";
     }
 
     internal static class Patches

@@ -18,7 +18,7 @@ namespace HighwayPlus
     /// i.e. only ~21 units past the strikeline. We move that mask's edge further up. Nothing about the camera,
     /// meshes, note timing, hit windows or scoring is changed.
     /// </summary>
-    [BepInPlugin(Guid, "Highway Plus", "0.1.3")]
+    [BepInPlugin(Guid, "Highway Plus", "1.0.0")]
     public class Plugin : BasePlugin
     {
         public const string Guid = "local.stagetour.highwayplus";
@@ -65,7 +65,7 @@ namespace HighwayPlus
             Log.LogInfo($"Highway Plus {MyPluginInfo} loaded (length x{LengthMultiplier.Value}).");
         }
 
-        private const string MyPluginInfo = "0.1.3";
+        private const string MyPluginInfo = "1.0.0";
     }
 
     internal static class Patches
@@ -89,6 +89,9 @@ namespace HighwayPlus
         {
             try { SettingsUi.PollHotkeys(); } catch (Exception e) { Plugin.Logger.LogError("Hotkeys failed: " + e); }
             var key = __instance.Pointer;
+            // Overlays may be created later (e.g. when star power starts): re-apply the stretch now and then.
+            if (Applied.Contains(key) && Time.frameCount % 30 == 0)
+                try { OverlayStretch.Maintain(__instance); } catch (Exception e) { Plugin.Logger.LogError("Overlay stretch failed: " + e); }
             if (Applied.Contains(key)) return;
             bool ready;
             try { ready = __instance._initialized; } catch { return; }

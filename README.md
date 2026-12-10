@@ -5,11 +5,11 @@ Client-side mods for **Stage Tour** (PC), built on [BepInEx 6](https://github.co
 | Mod | What it does |
 |---|---|
 | [**Highway Plus**](#highway-plus) | See further down the note highway |
-| [**Visibility Plus**](#visibility-plus) | Clone Hero / Guitar Hero style HOPOs, less beat-line shimmer |
+| [**Visibility Plus**](#visibility-plus) | Clone Hero / Guitar Hero style glowing HOPOs, less highway flicker |
 
 Each mod works on its own; install one or both.
 
-> ⚠️ **Beta.** Tested on a single setup (Stage Tour on Unity 6000.3.19f1, BepInEx 6.0.0-be.793, 5-lane guitar, single player). Back up your game folder before installing and report problems in [Issues](https://github.com/jakequi/stage-suite/issues).
+> ℹ️ Tested on a single setup (Stage Tour on Unity 6000.3.19f1, BepInEx 6.0.0-be.793, 5-lane guitar, single player). Back up your game folder before installing and report problems in [Issues](https://github.com/jakequi/stage-suite/issues).
 
 ## Highway Plus
 
@@ -34,17 +34,26 @@ Stage Tour draws a ~70-unit highway but hides everything above roughly 58% of th
 - **Highway Length** slider in the player profile settings panel, directly under **Track Speed**
 - **Track Speed** and **Highway Length** sliders in the in-song pause menu; changes apply as soon as you resume
 - **F9 / F10** keyboard shortcuts to shorten / lengthen the highway mid-song
+- The star power highway tint is stretched to match, so it still reaches the end of the highway
 - The setting is saved between sessions
 
 ## Visibility Plus
 
 Makes the highway easier to read.
 
-- **HOPOs stand out** the way they do in Clone Hero / Guitar Hero: a bright white glowing top and a bigger glow, so you can tell them from strum notes at a glance.
+- **HOPOs stand out** the way they do in Clone Hero / Guitar Hero: a bright white top and a bigger glow, so you can tell them from strum notes at a glance (star power HOPOs included).
 - **Strum notes** get a subtle dark ring around the cap, for extra contrast with HOPOs.
-- **Less beat-line shimmer:** turns on multisample anti-aliasing (MSAA) for the highway and sharper texture filtering in the distance. It reduces the flicker of moving beat lines but doesn't remove it completely.
+- **Less highway flicker:** multisample anti-aliasing (MSAA) on the two highway cameras only (the stage is left untouched) and sharper texture filtering in the distance.
 
-Visual only: note timing, hit windows and scoring are untouched.
+Everything is controlled by one **HOPO Glow** slider:
+
+| HOPO Glow | Effect |
+|---|---|
+| **1.0** | Vanilla: every effect off |
+| **1.1 – 1.5** | Glow fades in; white cap, strum rings and anti-flicker on |
+| **1.5 – 2.0** | Glow keeps getting stronger, up to double |
+
+Changes apply instantly, even to notes already on the highway. Visual only: note timing, hit windows and scoring are untouched.
 
 | Before (vanilla) | After |
 |---|---|
@@ -55,8 +64,7 @@ Visual only: note timing, hit windows and scoring are untouched.
 
 ### Features
 
-- **Visibility Plus** on/off toggle in the player profile settings panel and the in-song pause menu
-- Caps, rings, anti-aliasing and beat lines switch instantly; the note models themselves (e.g. the bigger HOPO glow) switch from the next song or restart
+- **HOPO Glow** slider in the player profile settings panel and the in-song pause menu (under Highway Plus's sliders if installed)
 - Every part can be tuned or turned off in the config file
 
 ## Installation
@@ -66,7 +74,7 @@ Visual only: note timing, hit windows and scoring are untouched.
    [BepInEx bleeding-edge builds](https://builds.bepinex.dev/projects/bepinex_be) page and extract it into your Stage Tour folder, the one containing `StageTour.exe`.
    (To find it in Steam: right-click Stage Tour → *Manage* → *Browse local files*.)
 2. **Run the game once** and wait at the main menu, then quit. The first launch takes a few minutes while BepInEx generates its files; later launches are normal.
-3. **Install the mods.** Download `HighwayPlus-v0.1.3-beta.zip` and/or `VisibilityPlus-v0.3.0-beta.zip` from [Releases](https://github.com/jakequi/stage-suite/releases) and extract them into the same Stage Tour folder. You should end up with:
+3. **Install the mods.** Download `HighwayPlus-v1.0.0.zip` and/or `VisibilityPlus-v1.0.0.zip` from [Releases](https://github.com/jakequi/stage-suite/releases) and extract them into the same Stage Tour folder. You should end up with:
    ```
    Stage Tour/
    ├─ StageTour.exe
@@ -77,16 +85,16 @@ Visual only: note timing, hit windows and scoring are untouched.
          └─ VisibilityPlus/
             └─ VisibilityPlus.dll
    ```
-4. Launch the game. Open your player panel → profile settings: **Highway Length** and **Visibility Plus** appear under **Track Speed**.
+4. Launch the game. Open your player panel → profile settings: **Highway Length** and **HOPO Glow** appear under **Track Speed**.
 
-> Upgrading from the HOPO Plus test build? Delete `BepInEx/plugins/HopoPlus/` so it doesn't load alongside Visibility Plus.
+> Upgrading from a test build? Delete `BepInEx/plugins/HopoPlus/` if you have it, so it doesn't load alongside Visibility Plus.
 
 ## Usage
 
 - **Menus:** player panel → profile settings → **Highway Length** (1.0 – 2.5).
 - **During a song:** pause. The pause menu has **Track Speed** and **Highway Length** sliders under the usual buttons.
 - **Keyboard:** **F9** shorter, **F10** longer (only while a highway is on screen).
-- **Visibility Plus:** the toggle sits in the same two places (profile settings and pause menu).
+- **Visibility Plus:** the **HOPO Glow** slider sits in the same two places (profile settings and pause menu).
 
 ## Configuration
 
@@ -107,16 +115,16 @@ The config files are created on first launch.
 
 | Section | Key | Default | Description |
 |---|---|---|---|
-| `General` | `Enabled` | `true` | Master switch (same as the in-game toggle). |
-| `HOPO` | `WhiteCap` | `true` | Bright white glowing top on HOPOs. |
+| `General` | `HopoGlow` | `1.5` | Same as the in-game slider. `1.0` = vanilla, up to `2.0`. |
+| `HOPO` | `WhiteCap` | `true` | White top on HOPOs. |
 | `HOPO` | `CapSize` | `0.62` | Size of the white top relative to the note. |
-| `HOPO` | `CapBrightness` | `0.8` | Brightness of the white top (0.1 – 1). |
-| `HOPO` | `GlowScale` | `1.6` | Size of the HOPO glow. `1` = vanilla. |
+| `HOPO` | `GlowScale` | `1.6` | Size of the extra HOPO glow relative to the game's own glow. |
 | `Strum` | `DarkRing` | `true` | Dark ring around strum-note caps. |
 | `Strum` | `RingOpacity` | `0.85` | How dark the ring is. |
-| `Highway` | `MSAA` | `4` | Anti-aliasing samples for the highway: `1` (off), `2`, `4` or `8`. Higher = less shimmer, more GPU load. |
-| `Highway` | `BeatlineThickness` | `1.0` | Beat-line thickness multiplier. Slightly thicker lines (e.g. `1.25`) shimmer less in the distance. |
+| `Highway` | `MSAA` | `4` | Anti-aliasing samples for the highway: `1` (off), `2`, `4` or `8`. Higher = less flicker, more GPU load. |
+| `Highway` | `BeatlineThickness` | `1.0` | Beat-line thickness multiplier. Slightly thicker lines (e.g. `1.25`) flicker less in the distance. |
 | `Dev` | `ScreenshotHotkey` | `false` | Developer tool for the before/after screenshots in this README (F11 / F12). |
+| `Debug` | `VerboseLogging` | `false` | Log extra detail to `BepInEx/LogOutput.log`. |
 
 ## Uninstalling
 
@@ -125,11 +133,11 @@ The config files are created on first launch.
 
 ## Known issues / notes
 
-- **Beta:** only tested with 5-lane guitar in single player. Drums, gamepad lanes and multiplayer layouts should work but haven't been tested.
+- Only tested with 5-lane guitar in single player. Drums, gamepad lanes and multiplayer layouts should work but haven't been tested.
 - The pause-menu sliders are copies of the profile panel's slider, so they may not perfectly match the pause menu's styling.
 - A Track Speed change made from the pause menu may not be saved to your profile. If it's gone after you restart the game, set it again from the profile settings panel.
-- Visibility Plus's anti-aliasing applies to the whole game's render pipeline, not just the highway. If your frame rate drops, set `MSAA` to `2` or `1`.
-- Visibility Plus's toggle is a copy of one of the game's own toggles, so its styling may differ slightly from the menu around it.
+- Visibility Plus's anti-aliasing costs some GPU time. If your frame rate drops, set `MSAA` to `2` or `1`.
+- The extra sliders are copies of the game's own sliders, so their styling may differ slightly from the menu around them.
 - A game update can break the mods. If the game misbehaves after an update, remove the plugin and check for a new release.
 - Visual only, but play online or in parties with mods installed at your own discretion.
 

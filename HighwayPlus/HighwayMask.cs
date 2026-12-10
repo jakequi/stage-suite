@@ -63,6 +63,7 @@ namespace HighwayPlus
                 if (mult <= 1.0001f || cam == null || !TryGetTrack(hw, out var strike, out var far))
                 {
                     target = orig.Cutoff; // vanilla
+                    try { OverlayStretch.Restore(hw); } catch (Exception e) { Plugin.Logger.LogError("Overlay restore failed: " + e); }
                     goto build;
                 }
 
@@ -74,6 +75,8 @@ namespace HighwayPlus
                 var vp = cam.WorldToViewportPoint(Vector3.Lerp(strike, far, tTarget));
                 if (vp.z <= 0f) return;
                 target = vp.y;
+                try { OverlayStretch.Apply(hw, strike, far, tTarget / tCut); }
+                catch (Exception e) { Plugin.Logger.LogError("Overlay stretch failed: " + e); }
 
                 if (Plugin.VerboseLogging.Value)
                 {
@@ -113,7 +116,7 @@ namespace HighwayPlus
                 Plugin.Logger.LogInfo($"[Mask] highway cut-off moved {orig.Cutoff:0.###} -> {target:0.###} (screen y)");
         }
 
-        private static bool TryGetTrack(Highway hw, out Vector3 strike, out Vector3 far)
+        internal static bool TryGetTrack(Highway hw, out Vector3 strike, out Vector3 far)
         {
             strike = far = Vector3.zero;
             strike = hw.FretArray != null ? hw.FretArray.transform.position : hw.transform.position;

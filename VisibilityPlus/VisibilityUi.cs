@@ -11,16 +11,16 @@ using Object = UnityEngine.Object;
 namespace VisibilityPlus
 {
     /// <summary>
-    /// Adds a "Visibility Plus" on/off toggle to the player profile settings panel and the in-song pause menu,
-    /// placed after Highway Plus's sliders when that mod is installed. The game's own toggle (Lefty Flip) is copied.
+    /// Adds a "HOPO Glow" slider (1.0 = vanilla) to the player profile settings panel and the in-song pause menu,
+    /// placed after Highway Plus's sliders when that mod is installed. One of the game's own sliders is copied.
     /// </summary>
     internal static class VisibilityUi
     {
-        private const string CloneName = "VisibilityPlus_Toggle";
-        private const string Label = "Visibility Plus";
+        private const string CloneName = "VisibilityPlus_GlowSlider";
+        private const string Label = "HOPO Glow";
         private static GameObject _template;
 
-        private static void EnsureTemplate(ToggleField orig)
+        private static void EnsureTemplate(SliderField orig)
         {
             if (_template != null || orig == null) return;
             var root = new GameObject("VisibilityPlus_Templates");
@@ -28,15 +28,15 @@ namespace VisibilityPlus
             Object.DontDestroyOnLoad(root);
             root.hideFlags = HideFlags.HideAndDontSave;
             _template = Object.Instantiate(orig.gameObject, root.transform, false);
-            _template.name = "ToggleTemplate";
+            _template.name = "SliderTemplate";
         }
 
         private static void FindAnyTemplate()
         {
             foreach (var p in Resources.FindObjectsOfTypeAll<ProfileSettingsPanelMenu>())
-                if (p != null && p._leftyFlipToggle != null) { EnsureTemplate(p._leftyFlipToggle); return; }
-            foreach (var t in Resources.FindObjectsOfTypeAll<ToggleField>())
-                if (t != null && !t.gameObject.name.StartsWith("VisibilityPlus")) { EnsureTemplate(t); Plugin.Logger.LogInfo($"[UI] toggle template copied from '{t.gameObject.name}'"); return; }
+                if (p != null && p._trackSpeedSlider != null) { EnsureTemplate(p._trackSpeedSlider); return; }
+            foreach (var f in Resources.FindObjectsOfTypeAll<SliderField>())
+                if (f != null && !f.gameObject.name.StartsWith("VisibilityPlus")) { EnsureTemplate(f); Plugin.Logger.LogInfo($"[UI] slider template copied from '{f.gameObject.name}'"); return; }
         }
 
         // ---------- Profile settings panel ----------
@@ -47,16 +47,16 @@ namespace VisibilityPlus
         {
             try
             {
-                EnsureTemplate(__instance._leftyFlipToggle);
+                EnsureTemplate(__instance._trackSpeedSlider);
                 var anchor = __instance._trackSpeedSlider != null ? __instance._trackSpeedSlider.transform : null;
-                if (anchor == null || anchor.parent == null || _template == null) { Plugin.Logger.LogWarning("[UI] profile panel: no place for the toggle"); return; }
+                if (anchor == null || anchor.parent == null || _template == null) { Plugin.Logger.LogWarning("[UI] profile panel: no place for the slider"); return; }
                 var hp = anchor.parent.Find("HighwayPlus_LengthSlider");
                 if (hp != null) anchor = hp;
                 if (anchor.parent.Find(CloneName) != null) return;
                 var go = Create(anchor.parent, anchor.GetSiblingIndex() + 1, 0f);
-                Plugin.Logger.LogInfo($"[UI] added Visibility Plus toggle to the profile panel ({(go != null ? "ok" : "failed")})");
+                Plugin.Logger.LogInfo($"[UI] added HOPO Glow slider to the profile panel ({(go != null ? "ok" : "failed")})");
             }
-            catch (Exception e) { Plugin.Logger.LogError("Adding profile toggle failed: " + e); }
+            catch (Exception e) { Plugin.Logger.LogError("Adding profile slider failed: " + e); }
         }
 
         [HarmonyPatch(typeof(ProfileSettingsPanelMenu), nameof(ProfileSettingsPanelMenu.OnRefresh))]
@@ -66,9 +66,9 @@ namespace VisibilityPlus
             try
             {
                 var t = __instance._trackSpeedSlider?.transform.parent?.Find(CloneName);
-                t?.GetComponent<ToggleField>()?.SetValueWithoutNotify(Plugin.Enabled.Value);
+                t?.GetComponent<SliderField>()?.SetValueWithoutNotify(Plugin.Glow.Value);
             }
-            catch (Exception e) { Plugin.Logger.LogError("Refreshing toggle failed: " + e); }
+            catch (Exception e) { Plugin.Logger.LogError("Refreshing slider failed: " + e); }
         }
 
         // ---------- In-song pause menu ----------
@@ -80,7 +80,7 @@ namespace VisibilityPlus
             try
             {
                 if (_template == null) FindAnyTemplate();
-                if (_template == null) { Plugin.Logger.LogWarning("[UI] no toggle found to copy; pause-menu toggle skipped"); return; }
+                if (_template == null) { Plugin.Logger.LogWarning("[UI] no slider found to copy; pause-menu slider skipped"); return; }
                 var navs = __instance.GetComponentsInChildren<Navigatable>(true);
                 if (navs == null || navs.Length == 0) return;
                 Navigatable last = null;
@@ -91,9 +91,9 @@ namespace VisibilityPlus
                 if (container.Find(CloneName) != null) return;
                 float width = last.GetComponent<RectTransform>() is RectTransform lr ? lr.rect.width : 0f;
                 var go = Create(container, last.transform.GetSiblingIndex() + 1, width);
-                Plugin.Logger.LogInfo($"[UI] added Visibility Plus toggle to the pause menu ({(go != null ? "ok" : "failed")})");
+                Plugin.Logger.LogInfo($"[UI] added HOPO Glow slider to the pause menu ({(go != null ? "ok" : "failed")})");
             }
-            catch (Exception e) { Plugin.Logger.LogError("Adding pause toggle failed: " + e); }
+            catch (Exception e) { Plugin.Logger.LogError("Adding pause slider failed: " + e); }
         }
 
         // ---------- Shared ----------
@@ -103,26 +103,39 @@ namespace VisibilityPlus
             var go = Object.Instantiate(_template, parent, false);
             go.name = CloneName;
             go.transform.SetSiblingIndex(siblingIndex);
-            var field = go.GetComponent<ToggleField>();
+            var field = go.GetComponent<SliderField>();
             if (field == null) { Object.Destroy(go); return null; }
 
-            // Relabel: drop localisation so the game doesn't write "Lefty Flip" back over our label.
-            TMPro.TMP_Text label = null;
+            // Relabel: drop localisation so the game doesn't write its own label back over ours.
+            bool labelled = false;
             foreach (var lt in go.GetComponentsInChildren<LocalizeText>(true))
             {
                 var tmp = lt.GetComponent<TMPro.TMP_Text>();
                 Object.Destroy(lt);
-                if (label == null && tmp != null) label = tmp;
+                if (!labelled && tmp != null && (field._valueText == null || tmp.Pointer != field._valueText.Pointer)) { tmp.text = Label; labelled = true; }
             }
-            if (label == null)
-                foreach (var tmp in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) { label = tmp; break; }
-            if (label != null) label.text = Label;
+            if (!labelled)
+                foreach (var tmp in go.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                {
+                    if (field._valueText != null && tmp.Pointer == field._valueText.Pointer) continue;
+                    tmp.text = Label;
+                    break;
+                }
 
             if (width > 1f && go.GetComponent<RectTransform>() is RectTransform rt && Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x))
                 rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
 
             field._onValueChanged?.RemoveAllListeners();
-            field.Initialize(Plugin.Enabled.Value, DelegateSupport.ConvertDelegate<UnityAction<bool>>(new Action<bool>(State.SetEnabled)));
+            field.Initialize(
+                Plugin.Glow.Value,
+                DelegateSupport.ConvertDelegate<UnityAction<float>>(new Action<float>(State.SetGlow)),
+                new Il2CppSystem.Nullable<float>(Plugin.MinGlow),
+                new Il2CppSystem.Nullable<float>(Plugin.MaxGlow),
+                new Il2CppSystem.Nullable<float>(Plugin.GlowStep),
+                new Il2CppSystem.Nullable<int>(1),
+                new Il2CppSystem.Nullable<bool>(false),
+                null,
+                new Il2CppSystem.Nullable<bool>(false));
             go.SetActive(true);
             return go;
         }
